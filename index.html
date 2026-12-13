@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111014">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <title>Персонажи Ashes of Hearts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <img class="logo" src="logo.png" alt="" onerror="this.hidden=true">
+    <h1>Персонажи Ashes of Hearts: New Era</h1>
+    <p class="connection" id="connection-status">Подключение к архиву…</p>
+  </header>
+
+  <main class="container">
+    <section class="toolbar">
+      <label class="search-wrap">
+        <span class="sr-only">Поиск персонажей</span>
+        <input id="search" type="search" placeholder="Поиск персонажей…" autocomplete="off">
+      </label>
+      <button class="secondary roulette-open" id="open-roulette" type="button">🎡 Рулетка</button>
+      <button class="primary" id="add-character">Добавить персонажа</button>
+    </section>
+
+    <section id="notice" class="notice" role="status" aria-live="polite"></section>
+    <div class="gender-catalog"><section><h2 class="gender-heading">Мужские персонажи</h2><section id="male-character-grid" class="character-grid" aria-live="polite"></section></section><section><h2 class="gender-heading">Женские персонажи</h2><section id="female-character-grid" class="character-grid" aria-live="polite"></section></section><section class="other-gender-section"><h2 class="gender-heading">Другие / не указан пол</h2><section id="other-character-grid" class="character-grid" aria-live="polite"></section></section></div>
+    <p id="empty-state" class="empty" hidden>Персонажи пока не добавлены. Создай первую запись.</p>
+
+    <section id="roulette-view" class="roulette-view" hidden>
+      <div class="roulette-topbar">
+        <button class="secondary" id="back-to-catalog" type="button">← Вернуться в каталог</button>
+        <h2>Рулетка персонажей</h2>
+      </div>
+      <div class="roulette-layout">
+        <section class="roulette-library">
+          <div class="roulette-section-head">
+            <div>
+              <h3>Персонажи</h3>
+            </div>
+            <div class="roulette-library-actions"><button class="secondary" id="add-all-roulette" type="button">Добавить всех</button><button class="secondary" id="roulette-clear" type="button">Очистить</button></div>
+          </div>
+          <div class="roulette-gender-columns"><div><h4>Мужские</h4><div id="roulette-male-list" class="roulette-library-list"></div></div><div><h4>Женские</h4><div id="roulette-female-list" class="roulette-library-list"></div></div><div class="roulette-other"><h4>Другие / не указан пол</h4><div id="roulette-other-list" class="roulette-library-list"></div></div></div>
+        </section>
+
+        <section class="roulette-stage">
+          <div class="roulette-section-head">
+            <div>
+              <p class="eyebrow">УЧАСТНИКИ</p>
+              <h3>Колесо</h3>
+            </div>
+            <span id="roulette-count" class="roulette-count">0 участников</span>
+          </div>
+          <div id="roulette-dropzone" class="roulette-dropzone">
+            <p id="roulette-empty">Перетащи сюда персонажей или нажми «Добавить всех».</p>
+            <div id="roulette-selected" class="roulette-selected"></div>
+          </div>
+          <div class="wheel-wrap">
+            <div class="wheel-pointer"></div>
+            <canvas id="roulette-wheel" width="640" height="640" aria-label="Колесо рулетки"></canvas><div class="wheel-center">AOH</div><div id="roulette-winner" class="roulette-winner" aria-live="polite"></div>
+          </div>
+          <div class="roulette-controls">
+            <label class="roulette-control">Время вращения
+              <select id="roulette-duration">
+                <option value="2">2 секунды</option>
+                <option value="3">3 секунды</option>
+                <option value="5" selected>5 секунд</option>
+                <option value="8">8 секунд</option>
+                <option value="10">10 секунд</option>
+                <option value="15">15 секунд</option>
+                <option value="20">20 секунд</option>
+                <option value="30">30 секунд</option>
+              </select>
+            </label>
+            <label class="roulette-control">Режим
+              <select id="roulette-mode">
+                <option value="normal">Обычный</option>
+                <option value="elimination">Выбивание</option>
+              </select>
+            </label>
+            <button class="primary roulette-spin" id="roulette-spin" type="button">Крутить</button>
+          </div>
+          <p id="roulette-result" class="roulette-result" aria-live="polite">Выбери участников и запусти рулетку.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="character-dialog" class="dialog">
+    <form id="character-form" method="dialog">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow" id="form-eyebrow">НОВАЯ ЗАПИСЬ</p>
+          <h2 id="form-title">Новый персонаж</h2>
+        </div>
+        <button type="button" class="icon-button" id="close-dialog" aria-label="Закрыть">×</button>
+      </div>
+      <input type="hidden" id="character-id">
+      <div class="form-grid">
+        <label class="field full">Имя персонажа *
+          <input id="name" required maxlength="120" placeholder="Имя">
+        </label>
+        <label class="field">Раса
+          <input id="race" maxlength="100">
+        </label>
+        <label class="field">Роль
+          <input id="character-class" maxlength="100">
+        </label>
+        
+<label class="field">Пол
+  <select id="gender">
+    <option value="">Не указан</option>
+    <option value="Мужской">Мужской</option>
+    <option value="Женский">Женский</option>
+    <option value="Другой">Другой</option>
+    <option value="Неизвестно">Неизвестно</option>
+  </select>
+</label>
+
+        <label class="field">Возраст
+          <input id="age" maxlength="40">
+        </label>
+  <label class="field">Состояние персонажа
+          <select id="height" required><option value="Жив">Жив</option><option value="Мёртв">Мёртв</option><option value="Предатель">Предатель</option></select>
+        </label>
+        <label class="field full">Ссылка на портрет
+          <input id="image-url" type="url" placeholder="https://…">
+          <span class="hint"> </span>
+        </label>
+        <label class="field full">Внешность
+          <textarea id="appearance" rows="3"></textarea>
+        </label>
+        <label class="field full">Характер
+          <textarea id="personality" rows="3"></textarea>
+        </label>
+        <label class="field full">Биография
+          <textarea id="biography" rows="4"></textarea>
+        </label>
+        <label class="field full">Отношения
+          <textarea id="relationships" rows="3"></textarea>
+        </label>
+        <label class="field full">Особые заметки
+          <textarea id="notes" rows="3"></textarea>
+        </label>
+      </div>
+      <p class="form-error" id="form-error"></p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="cancel-dialog">Отмена</button>
+        <button type="submit" class="primary" id="save-character">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" class="dialog detail-dialog">
+    <div id="detail-content"></div>
+    <div class="dialog-actions">
+      <button class="secondary" id="close-detail">Закрыть</button>
+    </div>
+  </dialog>
+  <dialog id="unsaved-dialog" class="dialog">
+  <div class="dialog-head">
+    <div>
+      <p class="eyebrow">НЕСОХРАНЁННЫЕ ИЗМЕНЕНИЯ</p>
+      <h2>Карточка редактируется</h2>
+    </div>
+  </div>
+
+  <p class="unsaved-message">
+    Ты изменил данные персонажа. Если закрыть окно сейчас,
+    все несохранённые изменения будут потеряны.
+  </p>
+
+  <div class="dialog-actions">
+    <button type="button" class="secondary" id="continue-editing">
+      Продолжить редактирование
+    </button>
+    <button type="button" class="primary" id="discard-changes">
+      Закрыть без сохранения
+    </button>
+  </div>
+</dialog>
+
+  <footer class="site-footer">LLC "IMPOTENT" All rights reserved 2026 </footer>
+</body>
+</html>
