@@ -177,7 +177,7 @@ function drawWheel(){
   ctx.clearRect(0,0,size,size);
   if(!list.length){
     ctx.beginPath();ctx.arc(center,center,radius,0,Math.PI*2);ctx.fillStyle="#211d23";ctx.fill();
-    ctx.fillStyle="#a69b9c";ctx.font="24px DM Sans";ctx.textAlign="center";ctx.fillText("Добавь персонажей",center,center);
+    ctx.fillStyle="#a69b9c";ctx.font="24px DM Sans";ctx.textAlign="center";ctx.fillText("Добавьте персонажей",center,center+92);
     return;
   }
   const step=Math.PI*2/list.length;
